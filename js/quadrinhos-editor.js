@@ -430,7 +430,30 @@ function criarCartaoQuadrinho(quadrinho) {
     editar.type = "button";
     editar.className = "botao-retro";
     editar.textContent = "EDITAR";
-    editar.disabled = true;
+ // SEPARAÇÃO DE LINHAS //
+   
+// Abre o quadrinho selecionado para edição
+editar.addEventListener("click", async () => {
+
+    if (botaoPublicar.disabled) {
+        return;
+    }
+
+    try {
+
+        botaoPublicar.disabled = true;
+        formulario.inert = true;
+
+        await iniciarEdicaoQuadrinho(quadrinho.id);
+
+    } finally {
+
+        botaoPublicar.disabled = false;
+        formulario.inert = false;
+
+    }
+
+});
 
     // Botão de exclusão
     const excluir = document.createElement("button");
@@ -682,3 +705,77 @@ async function iniciarEdicaoQuadrinho(id) {
 
     }
 }
+
+/* ==========================================================
+   11. LIMPAR FORMULÁRIO E CANCELAR EDIÇÃO
+
+   Responsabilidades:
+   - Cancelar a edição atual.
+   - Limpar os campos do formulário.
+   - Remover a imagem da pré-visualização.
+   - Restaurar os botões originais.
+   - Preservar os dados armazenados no Supabase.
+========================================================== */
+
+function limparFormularioQuadrinho() {
+
+    if (botaoPublicar.disabled) {
+        return;
+    }
+
+    // Solicita confirmação durante uma edição
+    if (quadrinhoEmEdicao !== null) {
+
+        const confirmar = window.confirm(
+            "Deseja cancelar a edição?\n\n" +
+            "As alterações não salvas serão perdidas."
+        );
+
+        if (!confirmar) {
+            return;
+        }
+
+    }
+
+    // Limpa as variáveis de edição
+    quadrinhoEmEdicao = null;
+    imagemAtualQuadrinho = null;
+
+    // Limpa os campos
+    formulario.reset();
+
+    // Restaura a pré-visualização
+    const preview = document.getElementById(
+        "preview-quadrinho-imagem"
+    );
+
+    preview.replaceChildren();
+
+    const aviso = document.createElement("span");
+
+    aviso.textContent = "SEM IMAGEM";
+
+    preview.appendChild(aviso);
+
+    // Restaura os botões
+    botaoPublicar.textContent = "PUBLICAR";
+
+    document.getElementById(
+        "quadrinho-limpar"
+    ).textContent = "LIMPAR";
+
+}
+
+/* ==========================================================
+   12. INICIALIZAR BOTÃO DE LIMPEZA
+
+   Conecta o botão LIMPAR ou CANCELAR EDIÇÃO
+   à função de limpeza do formulário.
+========================================================== */
+
+document.getElementById(
+    "quadrinho-limpar"
+)?.addEventListener(
+    "click",
+    limparFormularioQuadrinho
+);
