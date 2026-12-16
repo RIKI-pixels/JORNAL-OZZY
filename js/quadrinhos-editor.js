@@ -36,6 +36,16 @@ const formulario =
 const botaoPublicar =
     document.getElementById("quadrinho-publicar");
 
+/* ==========================================================
+   CONTROLE DE EDIÇÃO
+
+   Armazena temporariamente a identificação do quadrinho
+   em edição e o endereço da imagem atual.
+========================================================== */
+
+let quadrinhoEmEdicao = null;
+let imagemAtualQuadrinho = null;
+
 
 /* ==========================================================
    2. COLETAR DADOS DO QUADRINHO
@@ -91,8 +101,12 @@ function validarQuadrinho(quadrinho) {
         document.getElementById("quadrinho-imagem")
             ?.files?.[0];
 
-    if (!arquivo) {
-        throw new Error("Selecione a imagem do quadrinho.");
+      // Exige uma imagem em novas publicações.
+      // Durante a edição, permite manter a imagem existente.
+
+      if (!arquivo && !imagemAtualQuadrinho) {
+          throw new Error("Selecione a imagem do quadrinho.");
+      }
     }
 
     return true;
