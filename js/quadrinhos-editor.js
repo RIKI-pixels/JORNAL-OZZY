@@ -459,3 +459,134 @@ async function carregarQuadrinhos() {
 ========================================================== */
 
 carregarQuadrinhos();
+
+/* ==========================================================
+   10. INICIAR EDIÇÃO DE QUADRINHO
+
+   Executada quando o editor clica em EDITAR.
+
+   Responsabilidades:
+   - Buscar o quadrinho no Supabase.
+   - Impedir a edição de registros excluídos.
+   - Preencher automaticamente o formulário.
+   - Preservar a imagem existente.
+   - Alterar o botão de publicação.
+   - Direcionar o editor ao formulário.
+========================================================== */
+
+async function iniciarEdicaoQuadrinho(id) {
+
+    try {
+
+        const { data, error } = await supabase
+            .from("quadrinhos")
+            .select(`
+                id,
+                titulo,
+                data_publicacao,
+                edicao,
+                imagem_url,
+                descricao,
+                destaque
+            `)
+            .eq("id", id)
+            .is("excluido_em", null)
+            .single();
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data) {
+            throw new Error(
+                "Quadrinho não encontrado."
+            );
+        }
+
+        // Armazena os dados da edição
+        quadrinhoEmEdicao = data.id;
+        imagemAtualQuadrinho = data.imagem_url;
+
+        // Preenche o título
+        document.getElementById(
+            "quadrinho-titulo"
+        ).value = data.titulo || "";
+
+        // Preenche a data
+        document.getElementById(
+            "quadrinho-data"
+        ).value = data.data_publicacao || "";
+
+        // Preenche a edição
+        document.getElementById(
+            "quadrinho-edicao"
+        ).value = data.edicao || "";
+
+        // Preenche a descrição
+        document.getElementById(
+            "quadrinho-descricao"
+        ).value = data.descricao || "";
+
+        // Atualiza o destaque
+        document.getElementById(
+            "quadrinho-destaque"
+        ).checked = Boolean(data.destaque);
+
+        // Limpa arquivos selecionados anteriormente
+        document.getElementById(
+            "quadrinho-imagem"
+        ).value = "";
+
+        // Exibe a imagem atual do quadrinho
+        const preview = document.getElementById(
+            "preview-quadrinho-imagem"
+        );
+
+        preview.replaceChildren();
+
+        if (imagemAtualQuadrinho) {
+
+            const imagem = document.createElement("img");
+
+            imagem.src = imagemAtualQuadrinho;
+            imagem.alt = data.titulo;
+
+            imagem.style.maxWidth = "100%";
+            imagem.style.maxHeight = "100%";
+            imagem.style.objectFit = "contain";
+
+            preview.appendChild(imagem);
+
+        } else {
+
+            preview.textContent = "SEM IMAGEM";
+
+        }
+
+        // Altera o botão principal
+        botaoPublicar.textContent = "SALVAR ALTERAÇÕES";
+
+        // Altera o botão de limpeza
+        document.getElementById(
+            "quadrinho-limpar"
+        ).textContent = "CANCELAR EDIÇÃO";
+
+        // Direciona o editor ao formulário
+        formulario.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+    } catch (erro) {
+
+        console.error(
+            "[OZZY] Erro ao editar quadrinho:",
+            erro
+        );
+
+        window.alert(
+            "Não foi possível carregar o quadrinho."
+        );
+
+    }
+}
