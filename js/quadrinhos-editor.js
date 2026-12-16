@@ -107,8 +107,6 @@ function validarQuadrinho(quadrinho) {
       if (!arquivo && !imagemAtualQuadrinho) {
           throw new Error("Selecione a imagem do quadrinho.");
       }
-    }
-
     return true;
 }
 
