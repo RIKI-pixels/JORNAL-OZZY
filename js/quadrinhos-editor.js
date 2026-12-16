@@ -219,9 +219,12 @@ async function publicarQuadrinho(evento) {
             throw error;
         }
 
-        window.alert("Quadrinho publicado com sucesso!");
+         window.alert("Quadrinho publicado com sucesso!");
 
-        formulario.reset();
+         formulario.reset();
+
+         // Atualiza a listagem após uma nova publicação
+         await carregarQuadrinhos();
 
     } catch (erro) {
 
@@ -259,3 +262,188 @@ formulario?.addEventListener(
     publicarQuadrinho
 );
 
+/* ==========================================================
+   7. CRIAR CARTÃO DE QUADRINHO
+
+   Responsabilidades:
+   - Criar a estrutura visual de cada quadrinho.
+   - Exibir identificação, título, edição e data.
+   - Manter o padrão visual das notícias.
+   - Preparar os botões de edição e exclusão.
+========================================================== */
+
+function criarCartaoQuadrinho(quadrinho) {
+
+    const artigo = document.createElement("article");
+    artigo.className = "dev-publicacao-item";
+
+    // Identificação da publicação
+    const id = document.createElement("span");
+    id.className = "dev-id";
+    id.textContent = String(quadrinho.id).slice(0, 8);
+
+    // Informações principais
+    const informacoes = document.createElement("div");
+
+    const titulo = document.createElement("strong");
+    titulo.textContent = quadrinho.titulo || "SEM TÍTULO";
+
+    const edicao = document.createElement("small");
+
+    edicao.textContent = quadrinho.edicao
+        ? `EDIÇÃO ${quadrinho.edicao}`
+        : "SEM EDIÇÃO";
+
+    informacoes.append(titulo, edicao);
+
+    // Tipo de publicação
+    const tipo = document.createElement("span");
+    tipo.className = "dev-tag";
+    tipo.textContent = "QUADRINHO";
+
+    // Data de publicação
+    const data = document.createElement("span");
+
+    if (quadrinho.data_publicacao) {
+
+        const [ano, mes, dia] =
+            quadrinho.data_publicacao.split("-");
+
+        data.textContent = `${dia}/${mes}/${ano}`;
+
+    } else {
+
+        data.textContent = "SEM DATA";
+
+    }
+
+    // Área dos botões
+    const acoes = document.createElement("div");
+    acoes.className = "dev-item-acoes";
+
+    // Botão de edição
+    const editar = document.createElement("button");
+    editar.type = "button";
+    editar.className = "botao-retro";
+    editar.textContent = "EDITAR";
+    editar.disabled = true;
+
+    // Botão de exclusão
+    const excluir = document.createElement("button");
+    excluir.type = "button";
+    excluir.className = "botao-retro";
+    excluir.textContent = "EXCLUIR";
+    excluir.disabled = true;
+
+    acoes.append(editar, excluir);
+
+    artigo.append(
+        id,
+        informacoes,
+        tipo,
+        data,
+        acoes
+    );
+
+    return artigo;
+}
+
+
+/* ==========================================================
+   8. CARREGAR QUADRINHOS
+
+   Responsabilidades:
+   - Consultar os quadrinhos cadastrados no Supabase.
+   - Ignorar publicações excluídas.
+   - Ordenar pelos registros mais recentes.
+   - Atualizar o contador de publicações.
+   - Exibir os cartões no painel editorial.
+   - Informar possíveis erros de carregamento.
+========================================================== */
+
+async function carregarQuadrinhos() {
+
+    const lista =
+        document.getElementById("quadrinhos-lista");
+
+    const contador =
+        document.getElementById("quadrinhos-total");
+
+    if (!lista || !contador) {
+        return;
+    }
+
+    lista.textContent = "CARREGANDO QUADRINHOS...";
+
+    try {
+
+        const { data, error } = await supabase
+            .from("quadrinhos")
+            .select(`
+                id,
+                titulo,
+                edicao,
+                data_publicacao
+            `)
+            .is("excluido_em", null)
+            .order("criado_em", {
+                ascending: false
+            });
+
+        if (error) {
+            throw error;
+        }
+
+        lista.replaceChildren();
+
+        // Atualiza o contador de registros
+        contador.textContent =
+            String(data.length).padStart(3, "0") +
+            (data.length === 1 ? " REGISTRO" : " REGISTROS");
+
+        // Verifica se existem publicações
+        if (data.length === 0) {
+
+            lista.textContent =
+                "NENHUM QUADRINHO ENCONTRADO.";
+
+            return;
+        }
+
+        // Monta os cartões antes de inseri-los na página
+        const fragmento = document.createDocumentFragment();
+
+        for (const quadrinho of data) {
+
+            fragmento.appendChild(
+                criarCartaoQuadrinho(quadrinho)
+            );
+
+        }
+
+        lista.appendChild(fragmento);
+
+    } catch (erro) {
+
+        console.error(
+            "[OZZY] Erro ao carregar quadrinhos:",
+            erro
+        );
+
+        contador.textContent = "--- REGISTROS";
+
+        lista.textContent =
+            "ERRO AO CARREGAR QUADRINHOS.";
+    }
+}
+
+
+/* ==========================================================
+   9. INICIALIZAR LISTAGEM
+
+   Responsabilidade:
+   - Carregar automaticamente os quadrinhos ao abrir
+     o painel editorial.
+========================================================== */
+
+carregarQuadrinhos();
