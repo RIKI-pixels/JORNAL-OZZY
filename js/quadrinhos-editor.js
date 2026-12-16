@@ -178,87 +178,179 @@ async function enviarImagemQuadrinho() {
 
 
 /* ==========================================================
-   5. PUBLICAR QUADRINHO
-
-   Executada quando o editor envia o formulário.
+   5. PUBLICAR OU ATUALIZAR QUADRINHO
 
    Responsabilidades:
-   - Validar os campos obrigatórios.
-   - Confirmar a sessão do usuário.
-   - Enviar a imagem ao Supabase Storage.
-   - Cadastrar o quadrinho no banco de dados.
-   - Informar o resultado da publicação.
-   - Limpar o formulário após o sucesso.
+   - Validar os dados do formulário.
+   - Confirmar a sessão do editor.
+   - Identificar se é cadastro ou edição.
+   - Preservar a imagem anterior quando necessário.
+   - Evitar publicações duplicadas.
+   - Atualizar a listagem automaticamente.
 ========================================================== */
 
 async function publicarQuadrinho(evento) {
 
     evento.preventDefault();
 
-    const textoOriginal = botaoPublicar?.textContent;
+    if (botaoPublicar.disabled) {
+        return;
+    }
+
+    const idEdicao = quadrinhoEmEdicao;
+    const editando = idEdicao !== null;
 
     try {
+
         const quadrinho = coletarDadosQuadrinho();
 
         validarQuadrinho(quadrinho);
 
-        const { data: usuario, error: erroUsuario } =
-            await supabase.auth.getUser();
+        // Bloqueia o formulário durante o envio
+        botaoPublicar.disabled = true;
+        formulario.inert = true;
 
-        if (erroUsuario || !usuario.user) {
+        botaoPublicar.textContent = editando
+            ? "SALVANDO..."
+            : "PUBLICANDO...";
+
+        // Verifica a sessão do editor
+        const {
+            data: usuario,
+            error: erroUsuario
+        } = await supabase.auth.getUser();
+
+        if (erroUsuario || !usuario?.user) {
             throw new Error(
                 "Sua sessão expirou. Faça login novamente."
             );
         }
 
-        if (botaoPublicar) {
-            botaoPublicar.disabled = true;
-            botaoPublicar.textContent = "PUBLICANDO...";
+        // Verifica se existe uma nova imagem
+        const arquivo = document.getElementById(
+            "quadrinho-imagem"
+        ).files[0];
+
+        if (arquivo) {
+
+            quadrinho.imagem_url =
+                await enviarImagemQuadrinho();
+
+        } else {
+
+            // Mantém a imagem existente no banco
+            delete quadrinho.imagem_url;
+
         }
 
-        quadrinho.imagem_url =
-            await enviarImagemQuadrinho();
+        // ========================================
+        // ATUALIZAR QUADRINHO EXISTENTE
+        // ========================================
 
-        const { error } = await supabase
-            .from("quadrinhos")
-            .insert({
-                ...quadrinho,
-                criado_por: usuario.user.id,
-                atualizado_por: usuario.user.id
-            });
+        if (editando) {
 
-        if (error) {
-            throw error;
+            const {
+                data: atualizadas,
+                error
+            } = await supabase
+                .from("quadrinhos")
+                .update({
+                    ...quadrinho,
+                    atualizado_por: usuario.user.id
+                })
+                .eq("id", idEdicao)
+                .is("excluido_em", null)
+                .select("id");
+
+            if (error) {
+                throw error;
+            }
+
+            if (!atualizadas?.length) {
+                throw new Error(
+                    "Quadrinho indisponível ou sem permissão."
+                );
+            }
+
+            window.alert(
+                "Quadrinho atualizado com sucesso!"
+            );
+
+        } else {
+
+            // ========================================
+            // CADASTRAR NOVO QUADRINHO
+            // ========================================
+
+            const { error } = await supabase
+                .from("quadrinhos")
+                .insert({
+                    ...quadrinho,
+                    criado_por: usuario.user.id,
+                    atualizado_por: usuario.user.id
+                });
+
+            if (error) {
+                throw error;
+            }
+
+            window.alert(
+                "Quadrinho publicado com sucesso!"
+            );
+
         }
 
-         window.alert("Quadrinho publicado com sucesso!");
+        // Limpa os dados de edição
+        quadrinhoEmEdicao = null;
+        imagemAtualQuadrinho = null;
 
-         formulario.reset();
+        // Limpa o formulário
+        formulario.reset();
 
-         // Atualiza a listagem após uma nova publicação
-         await carregarQuadrinhos();
+        // Restaura a área de imagem
+        const preview = document.getElementById(
+            "preview-quadrinho-imagem"
+        );
+
+        preview.replaceChildren();
+
+        const aviso = document.createElement("span");
+        aviso.textContent = "SEM IMAGEM";
+
+        preview.appendChild(aviso);
+
+        // Restaura o botão de limpeza
+        document.getElementById(
+            "quadrinho-limpar"
+        ).textContent = "LIMPAR";
+
+        // Atualiza a listagem
+        await carregarQuadrinhos();
 
     } catch (erro) {
 
         console.error(
-            "[OZZY] Erro ao publicar quadrinho:",
+            "[OZZY] Erro ao salvar quadrinho:",
             erro
         );
 
         window.alert(
-            "Não foi possível publicar o quadrinho: " +
+            "Não foi possível salvar o quadrinho: " +
             erro.message
         );
 
     } finally {
 
-        if (botaoPublicar) {
-            botaoPublicar.disabled = false;
-            botaoPublicar.textContent = textoOriginal;
-        }
+        // Libera novamente o formulário
+        formulario.inert = false;
+        botaoPublicar.disabled = false;
+
+        botaoPublicar.textContent = quadrinhoEmEdicao
+            ? "SALVAR ALTERAÇÕES"
+            : "PUBLICAR";
+
     }
 }
-
 
 /* ==========================================================
    6. INICIALIZAR PUBLICAÇÃO
