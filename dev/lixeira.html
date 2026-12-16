@@ -129,6 +129,62 @@
 
     </section>
 
+    <!-- ========================================
+     LISTAGEM DE QUADRINHOS EXCLUÍDOS
+
+     O JavaScript preencherá esta seção
+     com os quadrinhos excluídos no Supabase.
+========================================= -->
+
+<section class="dev-janela dev-publicacoes">
+
+    <div class="dev-barra">
+
+        <span>LIXEIRA_QUADRINHOS.DAT</span>
+
+        <span id="lixeira-quadrinhos-total">
+            000 REGISTROS
+        </span>
+
+    </div>
+
+    <div class="dev-conteudo">
+
+        <p class="dev-ajuda">
+            Quadrinhos excluídos podem ser
+            restaurados pelo administrador.
+            As imagens originais serão preservadas.
+        </p>
+
+        <!-- CABEÇALHO DA LISTAGEM -->
+
+        <div class="dev-lista-cabecalho">
+
+            <span>ID</span>
+
+            <span>PUBLICAÇÃO</span>
+
+            <span>TIPO</span>
+
+            <span>DATA</span>
+
+            <span>AÇÕES</span>
+
+        </div>
+
+        <!-- LISTAGEM DINÂMICA -->
+
+        <div
+            id="lixeira-quadrinhos-lista"
+            style="display: contents;"
+        >
+            <!-- Quadrinhos excluídos aparecerão aqui -->
+        </div>
+
+    </div>
+
+</section>
+
     <div class="dev-rodape">
         REDE OZZY //
         SISTEMA ADMINISTRATIVO //
