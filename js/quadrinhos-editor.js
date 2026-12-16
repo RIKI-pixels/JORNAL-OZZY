@@ -460,7 +460,11 @@ editar.addEventListener("click", async () => {
     excluir.type = "button";
     excluir.className = "botao-retro";
     excluir.textContent = "EXCLUIR";
-    excluir.disabled = true;
+   
+    // Executa a exclusão lógica do quadrinho
+      excluir.addEventListener("click", () => {
+       excluirQuadrinho(quadrinho, excluir);
+      });
 
     acoes.append(editar, excluir);
 
@@ -779,3 +783,123 @@ document.getElementById(
     "click",
     limparFormularioQuadrinho
 );
+
+/* ==========================================================
+   13. EXCLUSÃO LÓGICA DE QUADRINHOS
+
+   Responsabilidades:
+   - Solicitar confirmação antes da exclusão.
+   - Validar a sessão do editor.
+   - Registrar a data e o responsável pela exclusão.
+   - Preservar o registro e a imagem no Supabase.
+   - Permitir futura recuperação administrativa.
+   - Atualizar automaticamente a listagem.
+========================================================== */
+
+async function excluirQuadrinho(quadrinho, botao) {
+
+    if (botaoPublicar.disabled || botao.disabled) {
+        return;
+    }
+
+    const emEdicao =
+        quadrinhoEmEdicao === quadrinho.id;
+
+    const aviso = emEdicao
+        ? "\nAs alterações não salvas serão descartadas."
+        : "";
+
+    // Solicita confirmação
+    const confirmacao = window.confirm(
+        'Excluir “' + quadrinho.titulo + '” da lista?' +
+        '\nO registro e a imagem serão preservados.' +
+        aviso
+    );
+
+    if (!confirmacao) {
+        return;
+    }
+
+    // Bloqueia operações simultâneas
+    botaoPublicar.disabled = true;
+    formulario.inert = true;
+
+    botao.disabled = true;
+    botao.textContent = "EXCLUINDO...";
+
+    try {
+
+        // Verifica a sessão do editor
+        const { data, error: erroSessao } =
+            await supabase.auth.getUser();
+
+        if (erroSessao || !data?.user) {
+            throw new Error(
+                "Faça login novamente."
+            );
+        }
+
+        // Registra a exclusão no banco de dados
+        const { data: registros, error } = await supabase
+            .from("quadrinhos")
+            .update({
+                excluido_em: new Date().toISOString(),
+                excluido_por: data.user.id
+            })
+            .eq("id", quadrinho.id)
+            .is("excluido_em", null)
+            .select("id");
+
+        if (error) {
+            throw error;
+        }
+
+        if (registros?.length !== 1) {
+            throw new Error(
+                "Registro indisponível ou sem permissão."
+            );
+        }
+
+        // Atualiza a listagem
+        await carregarQuadrinhos();
+
+    } catch (erro) {
+
+        console.error(
+            "[OZZY] Erro ao excluir quadrinho",
+            erro
+        );
+
+        window.alert(
+            "Não foi possível excluir. " +
+            erro.message
+        );
+
+        return;
+
+    } finally {
+
+        // Libera novamente os controles
+        botaoPublicar.disabled = false;
+        formulario.inert = false;
+
+        botao.disabled = false;
+        botao.textContent = "EXCLUIR";
+
+    }
+
+    // Limpa o formulário se o quadrinho excluído
+    // estiver aberto para edição
+    if (emEdicao) {
+
+        quadrinhoEmEdicao = null;
+
+        limparFormularioQuadrinho();
+
+    }
+
+    window.alert(
+        "Quadrinho excluído com sucesso!"
+    );
+
+}
