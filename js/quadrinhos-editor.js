@@ -1033,3 +1033,182 @@ document.getElementById(
     "change",
     atualizarPreviewQuadrinho
 );
+
+/* ==========================================================
+   16. PRÉ-VISUALIZAÇÃO COMPLETA DO QUADRINHO
+
+   Responsabilidades:
+   - Coletar os dados atuais do formulário.
+   - Exibir uma janela de pré-visualização.
+   - Permitir imagens locais e já publicadas.
+   - Preservar GIFs animados.
+   - Manter os dados do formulário intactos.
+   - Evitar alterações no Supabase.
+========================================================== */
+
+function abrirPreviaQuadrinho() {
+
+    const q = coletarDadosQuadrinho();
+
+    const arquivo = document.getElementById(
+        "quadrinho-imagem"
+    ).files[0];
+
+    const url = arquivo
+        ? URL.createObjectURL(arquivo)
+        : imagemAtualQuadrinho;
+
+    // Cria a janela de pré-visualização
+    const janela = document.createElement("dialog");
+
+    janela.className = "dev-janela";
+
+    janela.setAttribute(
+        "aria-labelledby",
+        "titulo-previa"
+    );
+
+    janela.style.cssText = `
+        width: min(720px, 92vw);
+        max-height: 88vh;
+        margin: auto;
+        padding: 0;
+        overflow: auto;
+        overflow-wrap: anywhere;
+        color: #49382e;
+    `;
+
+    // Estrutura visual da janela
+    janela.innerHTML = `
+
+        <div class="dev-barra"
+             style="position:sticky;top:0">
+
+            <span>
+                PRÉVIA // QUADRINHO
+            </span>
+
+            <form method="dialog">
+
+                <button class="botao-retro" autofocus>
+                    FECHAR
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="dev-conteudo">
+
+            <small></small>
+
+            <h2
+                id="titulo-previa"
+                style="margin:10px 0">
+            </h2>
+
+            <div class="arte"></div>
+
+            <p style="
+                white-space:pre-wrap;
+                margin-top:12px;">
+            </p>
+
+        </div>
+
+    `;
+
+    // Formata a data de publicação
+    const data = q.data_publicacao
+        ? q.data_publicacao.split("-").reverse().join("/")
+        : "SEM DATA";
+
+    // Exibe edição, data e destaque
+    janela.querySelector("small").textContent = [
+
+        q.edicao
+            ? "EDIÇÃO " + q.edicao
+            : "SEM EDIÇÃO",
+
+        data,
+
+        q.destaque
+            ? "DESTAQUE"
+            : ""
+
+    ].filter(Boolean).join(" • ");
+
+    // Exibe o título
+    janela.querySelector("h2").textContent =
+        q.titulo || "SEM TÍTULO";
+
+    // Exibe a descrição
+    janela.querySelector("p").textContent =
+        q.descricao || "";
+
+    // Prepara a imagem do quadrinho
+    const arte = janela.querySelector(".arte");
+
+    if (url) {
+
+        const img = new Image();
+
+        img.alt = q.titulo || "Quadrinho";
+
+        img.style.cssText = `
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin: auto;
+        `;
+
+        img.onerror = () => {
+
+            arte.textContent =
+                "Não foi possível carregar a imagem.";
+
+        };
+
+        img.src = url;
+
+        arte.appendChild(img);
+
+    } else {
+
+        arte.textContent = "SEM IMAGEM";
+
+    }
+
+    // Libera os recursos temporários ao fechar
+    janela.addEventListener("close", () => {
+
+        if (arquivo) {
+            URL.revokeObjectURL(url);
+        }
+
+        janela.remove();
+
+    }, { once: true });
+
+    // Abre a janela sobre o painel
+    document.body.appendChild(janela);
+
+    janela.showModal();
+
+}
+
+
+/* ==========================================================
+   17. INICIALIZAR BOTÃO DE PRÉ-VISUALIZAÇÃO
+
+   Conecta o botão PRÉ-VISUALIZAR à janela
+   de apresentação do quadrinho.
+========================================================== */
+
+document.getElementById(
+    "quadrinho-preview"
+).addEventListener(
+    "click",
+    abrirPreviaQuadrinho
+);
+
