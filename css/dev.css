@@ -484,8 +484,8 @@
     display: grid;
 
     grid-template-columns:
-        55px
-        minmax(280px, 1fr)
+        85px
+        minmax(250px, 1fr)
         140px
         120px
         150px;
