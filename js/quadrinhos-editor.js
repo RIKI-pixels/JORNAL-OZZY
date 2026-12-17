@@ -903,3 +903,133 @@ async function excluirQuadrinho(quadrinho, botao) {
     );
 
 }
+
+/* ==========================================================
+   14. PRÉ-VISUALIZAÇÃO AUTOMÁTICA DE IMAGENS
+
+   Responsabilidades:
+   - Exibir a imagem selecionada antes da publicação.
+   - Permitir a reprodução de GIFs animados.
+   - Validar o formato e o tamanho da imagem.
+   - Preservar as proporções originais.
+   - Evitar uploads desnecessários ao Supabase.
+========================================================== */
+
+function atualizarPreviewQuadrinho() {
+
+    const campo = document.getElementById(
+        "quadrinho-imagem"
+    );
+
+    const preview = document.getElementById(
+        "preview-quadrinho-imagem"
+    );
+
+    const arquivo = campo.files[0];
+
+    // Formatos permitidos
+    const formatos = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif"
+    ];
+
+    // Validação do arquivo selecionado
+    if (arquivo && !formatos.includes(arquivo.type)) {
+
+        window.alert(
+            "Selecione uma imagem JPG, PNG, WEBP ou GIF."
+        );
+
+        campo.value = "";
+
+    } else if (
+        arquivo && arquivo.size > 10 * 1024 * 1024
+    ) {
+
+        window.alert(
+            "A imagem deve ter no máximo 10 MB."
+        );
+
+        campo.value = "";
+
+    }
+
+    // Limpa a visualização anterior
+    preview.replaceChildren();
+
+    const selecionado = campo.files[0];
+
+    // Restaura a imagem existente durante uma edição
+    if (!selecionado && !imagemAtualQuadrinho) {
+
+        const aviso = document.createElement("span");
+
+        aviso.textContent = "SEM IMAGEM";
+
+        preview.appendChild(aviso);
+
+        return;
+    }
+
+    // Cria a visualização da imagem
+    const imagem = document.createElement("img");
+
+    imagem.alt = "Pré-visualização do quadrinho";
+
+    imagem.style.maxWidth = "100%";
+    imagem.style.maxHeight = "100%";
+    imagem.style.objectFit = "contain";
+    imagem.style.display = "block";
+
+    if (selecionado) {
+
+        const endereco = URL.createObjectURL(
+            selecionado
+        );
+
+        imagem.onload = () => {
+            URL.revokeObjectURL(endereco);
+        };
+
+        imagem.onerror = () => {
+
+            URL.revokeObjectURL(endereco);
+
+            if (!preview.contains(imagem)) return;
+
+            campo.value = "";
+
+            window.alert(
+                "Não foi possível carregar a imagem."
+            );
+
+            atualizarPreviewQuadrinho();
+        };
+
+        imagem.src = endereco;
+
+    } else {
+
+        imagem.src = imagemAtualQuadrinho;
+
+    }
+
+    preview.appendChild(imagem);
+}
+
+
+/* ==========================================================
+   15. INICIALIZAR PRÉ-VISUALIZAÇÃO
+
+   Atualiza automaticamente a imagem sempre que
+   o editor seleciona um novo arquivo.
+========================================================== */
+
+document.getElementById(
+    "quadrinho-imagem"
+)?.addEventListener(
+    "change",
+    atualizarPreviewQuadrinho
+);
