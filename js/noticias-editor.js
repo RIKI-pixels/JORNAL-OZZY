@@ -365,10 +365,14 @@ async function iniciarEdicaoNoticia(id) {
         document.getElementById("noticia-destaque").checked =
             noticia.destaque === true;
 
-        // O navegador não permite preencher arquivos automaticamente.
-        // A imagem existente será preservada até uma nova seleção.
+            // Limpa arquivos selecionados anteriormente
+            campoImagemNoticia.value = "";
 
-        document.getElementById("noticia-imagem").value = "";
+            // Armazena a imagem original da notícia
+            imagemAtualNoticia = noticia.imagem_url || null;
+
+            // Exibe a imagem cadastrada no Supabase
+            atualizarPreviaNoticia();
 
         noticiaEmEdicao = noticia.id;
 
@@ -608,4 +612,148 @@ async function carregarNoticias() {
 
 carregarNoticias();
 
+/* ==========================================================
+   PRÉ-VISUALIZAÇÃO AUTOMÁTICA DA NOTÍCIA
+
+   Responsabilidades:
+   - Exibir a imagem selecionada antes da publicação.
+   - Permitir GIFs animados.
+   - Validar formatos e tamanho máximo de 10 MB.
+   - Preservar a imagem existente durante a edição.
+   - Liberar recursos temporários do navegador.
+========================================================== */
+
+const campoImagemNoticia =
+    document.getElementById("noticia-imagem");
+
+const previaNoticia =
+    document.getElementById("preview-noticia-imagem");
+
+let imagemAtualNoticia = null;
+let urlTemporariaNoticia = null;
+
+
+function atualizarPreviaNoticia() {
+
+    // Libera a imagem temporária anterior
+    if (urlTemporariaNoticia) {
+
+        URL.revokeObjectURL(urlTemporariaNoticia);
+        urlTemporariaNoticia = null;
+
+    }
+
+    const arquivo = campoImagemNoticia.files[0];
+
+    if (arquivo) {
+
+        // Formatos permitidos
+        const tipos = [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+        ];
+
+        // Validação do arquivo
+        if (
+            !tipos.includes(arquivo.type) ||
+            arquivo.size > 10 * 1024 * 1024
+        ) {
+
+            campoImagemNoticia.value = "";
+
+            window.alert(
+                "Selecione um JPG, PNG, WEBP ou GIF de até 10 MB."
+            );
+
+        } else {
+
+            urlTemporariaNoticia =
+                URL.createObjectURL(arquivo);
+
+        }
+    }
+
+    // Utiliza a nova imagem ou a imagem já cadastrada
+    const origem =
+        urlTemporariaNoticia || imagemAtualNoticia;
+
+    if (!origem) {
+
+        previaNoticia.textContent = "SEM IMAGEM";
+
+        return;
+    }
+
+    // Cria a visualização da imagem
+    const img = new Image();
+
+    img.alt = "Prévia da imagem da notícia";
+
+    img.style.cssText = `
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    `;
+
+    // Trata falhas no carregamento da imagem
+    img.onerror = () => {
+
+        if (!previaNoticia.contains(img)) {
+            return;
+        }
+
+        if (urlTemporariaNoticia) {
+
+            campoImagemNoticia.value = "";
+
+            atualizarPreviaNoticia();
+
+            window.alert(
+                "Não foi possível abrir o arquivo selecionado."
+            );
+
+        } else {
+
+            previaNoticia.textContent =
+                "IMAGEM INDISPONÍVEL";
+
+        }
+    };
+
+    previaNoticia.replaceChildren(img);
+
+    img.src = origem;
+}
+
+
+/* ==========================================================
+   INICIALIZAR PRÉ-VISUALIZAÇÃO
+
+   Atualiza a imagem automaticamente quando o editor
+   seleciona um novo arquivo.
+========================================================== */
+
+campoImagemNoticia.addEventListener(
+    "change",
+    atualizarPreviaNoticia
+);
+
+
+/* ==========================================================
+   LIMPAR PRÉ-VISUALIZAÇÃO
+
+   Remove a imagem quando o formulário é reiniciado
+   após uma publicação ou cancelamento.
+========================================================== */
+
+formulario.addEventListener("reset", () => {
+
+    imagemAtualNoticia = null;
+
+    queueMicrotask(atualizarPreviaNoticia);
+
+});
 
