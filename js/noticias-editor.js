@@ -826,3 +826,301 @@ botaoLimparNoticia.addEventListener(
     limparFormularioNoticia
 );
 
+/* ==========================================================
+   PRÉ-VISUALIZAÇÃO COMPLETA DA NOTÍCIA
+
+   Responsabilidades:
+   - Coletar os dados atuais do formulário.
+   - Exibir a matéria em uma janela editorial.
+   - Permitir a visualização de textos incompletos.
+   - Exibir imagens locais ou cadastradas.
+   - Preservar GIFs animados.
+   - Manter o formulário intacto.
+   - Evitar alterações no Supabase.
+========================================================== */
+
+function abrirPreviaNoticia() {
+
+    const n = coletarDadosNoticia();
+
+    // Cria a janela de visualização
+    const janela = document.createElement("dialog");
+
+    janela.className = "dev-janela";
+
+    janela.setAttribute(
+        "aria-labelledby",
+        "titulo-previa-noticia"
+    );
+
+    janela.style.cssText = `
+        width: min(760px, 92vw);
+        margin: auto;
+        padding: 0;
+        max-height: 88vh;
+        overflow: auto;
+        overflow-wrap: anywhere;
+        color: #49382e;
+    `;
+
+    // Estrutura visual da publicação
+    janela.innerHTML = `
+
+        <div class="dev-barra" style="
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        ">
+
+            <span>
+                PRÉVIA // NOTÍCIA
+            </span>
+
+            <form method="dialog">
+
+                <button class="botao-retro" autofocus>
+                    FECHAR
+                </button>
+
+            </form>
+
+        </div>
+
+        <article class="dev-conteudo">
+
+            <strong></strong>
+
+            <h2
+                id="titulo-previa-noticia"
+                style="margin:10px 0">
+            </h2>
+
+            <p class="subtitulo" style="
+                font-size:18px;
+                margin-bottom:8px;">
+            </p>
+
+            <small></small>
+
+            <figure style="
+                margin:16px 0;
+                text-align:center;">
+
+                <img style="
+                    max-width:100%;
+                    height:auto;">
+
+                <figcaption style="
+                    font-style:italic;">
+                </figcaption>
+
+            </figure>
+
+            <div class="texto" style="
+                white-space:pre-wrap;
+                line-height:1.6;
+                margin-top:16px;">
+            </div>
+
+            <blockquote style="
+                margin:18px 0;
+                padding:12px;
+                border-left:4px solid #98976b;">
+
+                <p style="white-space:pre-wrap;"></p>
+
+                <cite></cite>
+
+            </blockquote>
+
+            <div class="local" style="
+                margin-top:14px;
+                font-size:13px;">
+            </div>
+
+        </article>
+    `;
+
+
+    /* ========================================
+       PREENCHER CAMPOS DA PRÉVIA
+
+       Insere os textos da publicação e oculta
+       automaticamente os campos vazios.
+    ======================================== */
+
+    function preencher(seletor, valor) {
+
+        const elemento = janela.querySelector(seletor);
+
+        elemento.textContent = valor || "";
+
+        elemento.hidden = !valor;
+
+    }
+
+
+    // Identifica a categoria selecionada
+    const categoria = document.getElementById(
+        "noticia-categoria"
+    );
+
+    const nome = n.categoria
+        ? categoria.selectedOptions[0].text.trim()
+        : "GERAL";
+
+
+    // Formata a data para o padrão brasileiro
+    const data = n.data_publicacao
+        .split("-")
+        .reverse()
+        .join("/");
+
+
+    // Categoria e destaque
+    preencher(
+        "strong",
+        nome + (n.destaque ? " • DESTAQUE" : "")
+    );
+
+
+    // Título e subtítulo
+    preencher(
+        "h2",
+        n.titulo || "SEM TÍTULO"
+    );
+
+    preencher(
+        ".subtitulo",
+        n.subtitulo
+    );
+
+
+    // Autoria, data e horário
+    preencher("small", [
+
+        n.autor && "Por " + n.autor,
+
+        data,
+
+        n.hora_publicacao
+
+    ].filter(Boolean).join(" • "));
+
+
+    // ========================================
+    // IMAGEM E LEGENDA
+    // ========================================
+
+    const origem =
+        urlTemporariaNoticia || imagemAtualNoticia;
+
+    const figura = janela.querySelector("figure");
+
+    if (origem) {
+
+        const img = janela.querySelector("img");
+
+        img.alt =
+            n.imagem_legenda ||
+            n.titulo ||
+            "Imagem da notícia";
+
+        img.onerror = () => {
+
+            figura.textContent =
+                "IMAGEM INDISPONÍVEL";
+
+        };
+
+        img.src = origem;
+
+        preencher(
+            "figcaption",
+            n.imagem_legenda
+        );
+
+    } else {
+
+        figura.remove();
+
+    }
+
+
+    // ========================================
+    // CONTEÚDO DA MATÉRIA
+    // ========================================
+
+    preencher(
+        ".texto",
+        n.conteudo || "Matéria em elaboração."
+    );
+
+
+    // ========================================
+    // CITAÇÃO E AUTORIA
+    // ========================================
+
+    if (n.citacao) {
+
+        preencher(
+            "blockquote p",
+            "“" + n.citacao + "”"
+        );
+
+        preencher(
+            "cite",
+            n.citacao_autor &&
+            "— " + n.citacao_autor
+        );
+
+    } else {
+
+        janela.querySelector("blockquote").remove();
+
+    }
+
+
+    // ========================================
+    // INFORMAÇÕES ADICIONAIS
+    // ========================================
+
+    preencher(".local", [
+
+        n.origem && "Origem: " + n.origem,
+
+        n.setor && "Setor: " + n.setor
+
+    ].filter(Boolean).join(" • "));
+
+
+    // Remove somente a janela ao fechar
+    janela.addEventListener("close", () => {
+
+        janela.remove();
+
+    }, { once: true });
+
+
+    // Abre a pré-visualização
+    document.body.appendChild(janela);
+
+    janela.showModal();
+
+}
+
+
+/* ==========================================================
+   INICIALIZAR PRÉ-VISUALIZAÇÃO DA NOTÍCIA
+
+   Conecta o botão PRÉ-VISUALIZAR à função
+   responsável pela apresentação da matéria.
+========================================================== */
+
+document.getElementById(
+    "noticia-preview"
+).addEventListener(
+    "click",
+    abrirPreviaNoticia
+);
+
