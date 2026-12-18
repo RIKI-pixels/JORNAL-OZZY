@@ -376,6 +376,9 @@ async function iniciarEdicaoNoticia(id) {
 
         noticiaEmEdicao = noticia.id;
 
+       // Altera o botão de limpeza para cancelar edição
+         botaoLimparNoticia.textContent = "CANCELAR EDIÇÃO";
+
         botaoPublicar.textContent = "SALVAR ALTERAÇÕES";
 
         formulario.scrollIntoView({
@@ -743,17 +746,83 @@ campoImagemNoticia.addEventListener(
 
 
 /* ==========================================================
-   LIMPAR PRÉ-VISUALIZAÇÃO
+   RESTAURAR ESTADO ORIGINAL DO EDITOR
 
-   Remove a imagem quando o formulário é reiniciado
-   após uma publicação ou cancelamento.
+   Responsabilidades:
+   - Encerrar o modo de edição.
+   - Limpar a imagem armazenada temporariamente.
+   - Restaurar os textos dos botões.
+   - Reiniciar a pré-visualização da imagem.
 ========================================================== */
 
 formulario.addEventListener("reset", () => {
 
+    // Encerra o modo de edição
+    noticiaEmEdicao = null;
+
+    // Limpa a referência da imagem
     imagemAtualNoticia = null;
 
+    // Restaura os botões originais
+    botaoLimparNoticia.textContent = "LIMPAR";
+
+    botaoPublicar.textContent = "PUBLICAR";
+
+    // Atualiza a pré-visualização
     queueMicrotask(atualizarPreviaNoticia);
 
 });
+
+/* ==========================================================
+   LIMPAR FORMULÁRIO E CANCELAR EDIÇÃO
+
+   Responsabilidades:
+   - Limpar os campos da notícia.
+   - Cancelar uma edição em andamento.
+   - Solicitar confirmação antes de descartar informações.
+   - Preservar os registros existentes no Supabase.
+   - Impedir a limpeza durante uma publicação.
+========================================================== */
+
+const botaoLimparNoticia =
+    document.getElementById("noticia-limpar");
+
+
+function limparFormularioNoticia() {
+
+    // Impede alterações durante o envio
+    if (botaoPublicar.disabled) {
+        return;
+    }
+
+    // Identifica se existe uma edição em andamento
+    const mensagem = noticiaEmEdicao !== null
+        ? "Cancelar a edição e descartar as alterações não salvas?"
+        : "Limpar todos os campos desta nova notícia?";
+
+    // Solicita confirmação ao editor
+    if (window.confirm(mensagem)) {
+
+        formulario.reset();
+
+        // Retorna o cursor ao título
+        document.getElementById(
+            "noticia-titulo"
+        ).focus();
+
+    }
+}
+
+
+/* ==========================================================
+   INICIALIZAR BOTÃO DE LIMPEZA
+
+   Conecta o botão LIMPAR e CANCELAR EDIÇÃO
+   à função de limpeza do formulário.
+========================================================== */
+
+botaoLimparNoticia.addEventListener(
+    "click",
+    limparFormularioNoticia
+);
 
