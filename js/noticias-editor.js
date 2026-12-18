@@ -92,53 +92,59 @@ function validarNoticia(noticia) {
 }
 
 /* ==========================================================
-   UPLOAD DE IMAGEM DA NOTÍCIA
-
-   Executada durante a publicação, quando o editor
-   seleciona uma imagem no formulário.
+   ENVIAR IMAGEM DA NOTÍCIA
 
    Responsabilidades:
-   - Verificar se uma imagem foi selecionada.
-   - Validar o formato e o tamanho do arquivo.
-   - Enviar a imagem ao Supabase Storage.
+   - Identificar a imagem selecionada.
+   - Permitir JPG, PNG, WEBP e GIF animado.
+   - Validar o tamanho máximo do arquivo.
+   - Gerar um nome único para cada imagem.
+   - Enviar o arquivo ao Supabase Storage.
    - Retornar o endereço público da imagem.
-
-   Se não houver imagem, retorna null.
 ========================================================== */
 
 async function enviarImagemNoticia() {
 
-    const campoImagem = document.getElementById("noticia-imagem");
+    const campoImagem = document.getElementById(
+        "noticia-imagem"
+    );
+
     const arquivo = campoImagem?.files?.[0];
 
+    // Permite publicar notícias sem imagem
     if (!arquivo) {
         return null;
     }
 
-    const formatosPermitidos = [
-        "image/jpeg",
-        "image/png",
-        "image/webp"
-    ];
-
-    if (!formatosPermitidos.includes(arquivo.type)) {
-        throw new Error("Utilize uma imagem JPG, PNG ou WEBP.");
-    }
-
-    const tamanhoMaximo = 5 * 1024 * 1024;
-
-    if (arquivo.size > tamanhoMaximo) {
-        throw new Error("A imagem deve ter no máximo 5 MB.");
-    }
-
+    // Formatos permitidos
     const extensoes = {
         "image/jpeg": "jpg",
         "image/png": "png",
-        "image/webp": "webp"
+        "image/webp": "webp",
+        "image/gif": "gif"
     };
 
-    const nomeArquivo = `${crypto.randomUUID()}.${extensoes[arquivo.type]}`;
+    // Validação do formato
+    if (!extensoes[arquivo.type]) {
+        throw new Error(
+            "Utilize uma imagem JPG, PNG, WEBP ou GIF."
+        );
+    }
 
+    // Limite de 5 MB
+    const tamanhoMaximo = 5 * 1024 * 1024;
+
+    if (arquivo.size > tamanhoMaximo) {
+        throw new Error(
+            "A imagem deve ter no máximo 5 MB."
+        );
+    }
+
+    // Gera um nome único para o arquivo
+    const nomeArquivo =
+        `${crypto.randomUUID()}.${extensoes[arquivo.type]}`;
+
+    // Envia a imagem original ao Supabase
     const { error } = await supabase.storage
         .from("imagens-noticias")
         .upload(nomeArquivo, arquivo, {
@@ -150,13 +156,13 @@ async function enviarImagemNoticia() {
         throw error;
     }
 
+    // Obtém o endereço público da imagem
     const { data } = supabase.storage
         .from("imagens-noticias")
         .getPublicUrl(nomeArquivo);
 
     return data.publicUrl;
 }
-
 
 /* ==========================================================
    PUBLICAR OU ATUALIZAR NOTÍCIA
