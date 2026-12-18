@@ -131,14 +131,14 @@ async function enviarImagemNoticia() {
         );
     }
 
-    // Limite de 5 MB
-    const tamanhoMaximo = 5 * 1024 * 1024;
+      // Limite de 10 MB
+         const tamanhoMaximo = 10 * 1024 * 1024;
 
-    if (arquivo.size > tamanhoMaximo) {
-        throw new Error(
-            "A imagem deve ter no máximo 5 MB."
-        );
-    }
+         if (arquivo.size > tamanhoMaximo) {
+             throw new Error(
+              "A imagem deve ter no máximo 10 MB."
+          );
+   }
 
     // Gera um nome único para o arquivo
     const nomeArquivo =
