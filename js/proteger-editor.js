@@ -76,7 +76,7 @@ async function verificarAcessoEditorial() {
 
         const { data: perfil, error: erroPerfil } = await supabase
             .from("perfis")
-            .select("cargo")
+            .select("nome, cargo")
             .eq("id", data.user.id)
             .single();
 
@@ -117,6 +117,34 @@ if (
     menuAdministracao.style.display = "";
 }
 
+/* ==========================================================
+   IDENTIFICAÇÃO DO OPERADOR
+
+   Responsabilidades:
+   - Exibir o nome do usuário conectado.
+   - Identificar o cargo editorial.
+   - Atualizar automaticamente o cabeçalho.
+   - Reutilizar os dados da autenticação existente.
+   - Preservar a identidade visual do painel.
+========================================================== */
+
+const cargoOperador =
+    document.querySelector(".dev-status > span");
+
+const nomeOperador =
+    document.querySelector(".dev-status > strong");
+
+if (cargoOperador && nomeOperador) {
+
+    // Exibe o cargo em letras maiúsculas
+    cargoOperador.textContent =
+        perfil.cargo.toUpperCase();
+
+    // Exibe o nome cadastrado no Supabase
+    nomeOperador.textContent =
+        perfil.nome?.trim() || "REDAÇÃO";
+
+}
 
 /* ==========================================================
    3.4 — LIBERAR PAINEL EDITORIAL
