@@ -157,6 +157,10 @@ if (cargoOperador && nomeOperador) {
 
 document.documentElement.style.visibility = "visible";
 
+       atualizarContadorEditorial("noticias");
+
+      atualizarContadorEditorial("quadrinhos");
+
         console.log(
             "[OZZY] Tempo total da proteção:",
             Math.round(performance.now() - inicio),
@@ -178,3 +182,65 @@ document.documentElement.style.visibility = "visible";
 ========================================================== */
 
 verificarAcessoEditorial();
+
+/* ==========================================================
+   5. CONTADORES DO PAINEL EDITORIAL
+
+   Responsabilidades:
+   - Consultar o total de notícias e quadrinhos.
+   - Ignorar publicações excluídas.
+   - Preservar a numeração de três dígitos.
+   - Evitar o carregamento desnecessário de conteúdo.
+   - Executar somente nas páginas com contadores.
+========================================================== */
+
+async function atualizarContadorEditorial(tabela) {
+
+    const campo = document.getElementById(
+        "total-" + tabela
+    );
+
+    // Interrompe caso a página não possua o contador
+    if (!campo) {
+        return;
+    }
+
+    // Indicador de carregamento
+    campo.textContent = "...";
+
+    try {
+
+        // Consulta somente a quantidade de registros
+        const { count, error } = await supabase
+            .from(tabela)
+            .select("id", {
+                count: "exact",
+                head: true
+            })
+            .is("excluido_em", null);
+
+        if (error) {
+            throw error;
+        }
+
+        if (count == null) {
+            throw new Error(
+                "Contagem indisponível."
+            );
+        }
+
+        // Formatação numérica retrô
+        campo.textContent =
+            String(count).padStart(3, "0");
+
+    } catch (erro) {
+
+        campo.textContent = "---";
+
+        console.error(
+            "[OZZY] Erro ao contar " + tabela,
+            erro
+        );
+
+    }
+}
