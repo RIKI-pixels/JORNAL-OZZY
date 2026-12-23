@@ -161,6 +161,9 @@ document.documentElement.style.visibility = "visible";
 
       atualizarContadorEditorial("quadrinhos");
 
+ // Carrega as últimas publicações da redação
+carregarAtividadeRecente();
+
         console.log(
             "[OZZY] Tempo total da proteção:",
             Math.round(performance.now() - inicio),
@@ -241,6 +244,181 @@ async function atualizarContadorEditorial(tabela) {
             "[OZZY] Erro ao contar " + tabela,
             erro
         );
+
+    }
+}
+
+/* ==========================================================
+   6. BUSCAR PUBLICAÇÕES RECENTES
+
+   Responsabilidades:
+   - Consultar notícias ou quadrinhos.
+   - Ignorar registros excluídos.
+   - Ordenar pela data de criação.
+   - Limitar a consulta aos quatro últimos registros.
+========================================================== */
+
+async function buscarRecentes(tabela) {
+
+    const { data, error } = await supabase
+        .from(tabela)
+        .select("id, titulo, criado_em")
+        .is("excluido_em", null)
+        .order("criado_em", {
+            ascending: false
+        })
+        .order("id", {
+            ascending: false
+        })
+        .limit(4);
+
+    if (error) {
+        throw error;
+    }
+
+    return data.map(item => ({
+        ...item,
+        tabela
+    }));
+}
+
+
+/* ==========================================================
+   7. CRIAR LINHA DE ATIVIDADE
+
+   Responsabilidades:
+   - Identificar o tipo de publicação.
+   - Preservar o padrão visual do painel.
+   - Exibir título, data e horário de criação.
+   - Preparar o botão ABRIR.
+========================================================== */
+
+function criarLinhaAtividade(item) {
+
+    const linha = document.createElement("article");
+
+    linha.className = "dev-atividade-item";
+
+    linha.innerHTML = `
+
+        <span class="dev-atividade-tipo"></span>
+
+        <div>
+            <strong></strong>
+            <small></small>
+        </div>
+
+        <a class="botao-retro">
+            ABRIR
+        </a>
+
+    `;
+
+    // Identifica o tipo da publicação
+    const tipo = linha.querySelector("span");
+
+    const quadrinho = item.tabela === "quadrinhos";
+
+    tipo.textContent = quadrinho
+        ? "QUADRINHO"
+        : "NOTÍCIA";
+
+    // Aplica a cor específica dos quadrinhos
+    if (quadrinho) {
+
+        tipo.classList.add("dev-tipo-quadrinho");
+
+    }
+
+    // Exibe o título
+    linha.querySelector("strong").textContent =
+        item.titulo || "SEM TÍTULO";
+
+    // Formata a data e o horário
+    linha.querySelector("small").textContent =
+        new Date(item.criado_em).toLocaleString(
+            "pt-BR",
+            {
+                dateStyle: "short",
+                timeStyle: "short"
+            }
+        );
+
+    // Prepara o acesso direto ao editor
+    linha.querySelector("a").href =
+        item.tabela + ".html?id=" +
+        encodeURIComponent(item.id);
+
+    return linha;
+}
+
+
+/* ==========================================================
+   8. CARREGAR ATIVIDADE RECENTE
+
+   Responsabilidades:
+   - Consultar simultaneamente as duas tabelas.
+   - Combinar notícias e quadrinhos.
+   - Ordenar os registros mais recentes.
+   - Exibir as quatro últimas publicações.
+   - Tratar erros e ausência de registros.
+========================================================== */
+
+async function carregarAtividadeRecente() {
+
+    const lista = document.getElementById(
+        "atividade-recente"
+    );
+
+    // Executa somente no painel principal
+    if (!lista) {
+        return;
+    }
+
+    lista.textContent = "CARREGANDO PUBLICAÇÕES...";
+
+    try {
+
+        // Consulta as duas tabelas simultaneamente
+        const grupos = await Promise.all([
+
+            buscarRecentes("noticias"),
+
+            buscarRecentes("quadrinhos")
+
+        ]);
+
+        // Combina e ordena as publicações
+        const itens = grupos.flat()
+            .sort((a, b) =>
+                Date.parse(b.criado_em) -
+                Date.parse(a.criado_em)
+            )
+            .slice(0, 4);
+
+        // Verifica se existem publicações
+        if (!itens.length) {
+
+            lista.textContent =
+                "NENHUMA PUBLICAÇÃO ENCONTRADA.";
+
+            return;
+        }
+
+        // Preenche a listagem
+        lista.replaceChildren(
+            ...itens.map(criarLinhaAtividade)
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "[OZZY] Erro na atividade recente",
+            erro
+        );
+
+        lista.textContent =
+            "ERRO AO CARREGAR PUBLICAÇÕES.";
 
     }
 }
