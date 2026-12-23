@@ -169,6 +169,8 @@ carregarAtividadeRecente();
             Math.round(performance.now() - inicio),
             "ms"
         );
+       // Confirma que o acesso editorial foi autorizado
+return true;
 
     } catch (erro) {
         console.error("[OZZY] Erro de acesso:", erro);
@@ -184,7 +186,75 @@ carregarAtividadeRecente();
    Inicia a verificação assim que o módulo é carregado.
 ========================================================== */
 
-verificarAcessoEditorial();
+// Compartilha o resultado da verificação de acesso
+const acessoEditorial = verificarAcessoEditorial();
+
+
+/* ==========================================================
+   ABRIR PUBLICAÇÃO PELO PAINEL
+
+   Responsabilidades:
+   - Identificar o registro recebido pela URL.
+   - Aguardar a autorização editorial.
+   - Validar o identificador da publicação.
+   - Abrir automaticamente o modo de edição.
+   - Evitar a reabertura ao atualizar a página.
+========================================================== */
+
+export async function abrirPeloPainel(iniciarEdicao) {
+
+    const url = new URL(window.location.href);
+
+    const id = url.searchParams.get("id");
+
+    // Verifica se existe uma publicação selecionada
+    if (id === null || !(await acessoEditorial)) {
+        return;
+    }
+
+    // Remove o identificador da URL sem recarregar
+    url.searchParams.delete("id");
+
+    history.replaceState(
+        history.state,
+        "",
+        url.href
+    );
+
+    // Verifica o formato UUID do Supabase
+    const uuid =
+        /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+    if (!uuid.test(id)) {
+
+        window.alert(
+            "Identificador de publicação inválido."
+        );
+
+        return;
+    }
+
+    // Bloqueia interações durante o carregamento
+    const area = document.querySelector("main");
+
+    if (area) {
+        area.inert = true;
+    }
+
+    try {
+
+        // Executa a função de edição correspondente
+        await iniciarEdicao(id);
+
+    } finally {
+
+        // Libera novamente o painel
+        if (area) {
+            area.inert = false;
+        }
+
+    }
+}
 
 /* ==========================================================
    5. CONTADORES DO PAINEL EDITORIAL
@@ -422,3 +492,14 @@ async function carregarAtividadeRecente() {
 
     }
 }
+
+/* ==========================================================
+   ACESSO DIRETO PELO PAINEL EDITORIAL
+
+   Abre automaticamente a notícia selecionada
+   na área de atividade recente.
+========================================================== */
+
+import { abrirPeloPainel } from "./proteger-editor.js";
+
+abrirPeloPainel(iniciarEdicaoNoticia);
