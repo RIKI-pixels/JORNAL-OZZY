@@ -1124,3 +1124,13 @@ document.getElementById(
     abrirPreviaNoticia
 );
 
+/* ==========================================================
+   ACESSO DIRETO PELO PAINEL EDITORIAL
+
+   Abre automaticamente o quadrinho selecionado
+   na área de atividade recente.
+========================================================== */
+
+import { abrirPeloPainel } from "./proteger-editor.js";
+
+abrirPeloPainel(iniciarEdicaoQuadrinho);
