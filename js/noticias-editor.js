@@ -1133,4 +1133,4 @@ document.getElementById(
 
 import { abrirPeloPainel } from "./proteger-editor.js";
 
-abrirPeloPainel(iniciarEdicaoQuadrinho);
+abrirPeloPainel(iniciarEdicaoNoticia);
