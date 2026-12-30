@@ -492,14 +492,3 @@ async function carregarAtividadeRecente() {
 
     }
 }
-
-/* ==========================================================
-   ACESSO DIRETO PELO PAINEL EDITORIAL
-
-   Abre automaticamente a notícia selecionada
-   na área de atividade recente.
-========================================================== */
-
-import { abrirPeloPainel } from "./proteger-editor.js";
-
-abrirPeloPainel(iniciarEdicaoNoticia);
